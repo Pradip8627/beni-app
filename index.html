@@ -896,7 +896,7 @@ addEventListener('scroll',adHide,{passive:true});
 /* ===== v16: organised email layout, disclaimer, signature ===== */
 const DISC0='Disclaimer: This email and any attachments transmitted herewith are confidential and intended solely for the use of the individual or entity to whom they are addressed. If you have received this communication in error, please notify the sender immediately and delete the email from your system. Any unauthorized use, dissemination, or reproduction of this email is strictly prohibited and may be unlawful. The views, opinions, and information expressed herein are those of the sender and do not necessarily reflect the official policy or position of the company.';
 const SIGOLD='Kind regards,\nBeni Blinds\nBlinds | Curtains | Shutters | Doors\nBeni Blinds - Peace of Mind';
-const GREET2='Hi {name},\n\nPlease find your {doc} below.\nLet us know if you have any questions. Should you have any questions, please feel free to contact us.';
+const GREET2='Hi {name},\n\nPlease find your {doc} below.\nLet us know if you have any questions.';
 const SIG2='Kind Regards\nBeni Blinds\nBlinds | Curtains | Shutters | Doors\nBeni Blinds - Peace of Mind';
 if(db.s.mailV!==1){if(db.s.sig===SIGOLD||!db.s.sig)db.s.sig=SIG2;if(db.s.greet==='Hi {name},\n\nPlease find your {doc} below. Let us know if you have any questions.')db.s.greet=GREET2;db.s.mailV=1}
 if(db.s.disc===undefined)db.s.disc=DISC0;if(db.s.discOn===undefined)db.s.discOn=true;if(db.s.sigImgOn===undefined)db.s.sigImgOn=false;
@@ -1240,13 +1240,13 @@ function emailPhone(){const d=cur,s=db.s,su=(d.type==='invoice'?'Invoice ':'Quot
  markSent();openMail(String(d.email).trim(),su,body)}
 function emailDesk(){const d=cur,s=db.s,inv=d.type==='invoice',su=(inv?'Invoice ':'Quote ')+d.num+' - '+s.name,addr=String(d.email).trim(),
  body=(s.greet||'Hi {name},').replace('{name}',gName(d)).replace('{doc}',(inv?'invoice ':'quote ')+d.num).replace(/\bbelow\b/i,'attached')+(s.gmSig?'':'\n\n'+sigTxt()),q=encodeURIComponent,
- u='https://mail.google.com/mail/?view=cm&fs=1&authuser='+q(s.email||'')+'&to='+q(addr)+'&su='+q(su)+'&body='+q(body);
- let copied=false;const cp=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(addr).then(()=>{copied=true},()=>{}):Promise.resolve();
+ u='https://mail.google.com/mail/?view=cm&fs=1&authuser='+q(s.email||'')+'&to='+q(addr)+'&su='+q(su)+(s.gmSig?'':'&body='+q(body));
+ let copied=false;const cp=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(s.gmSig?body:addr).then(()=>{copied=true},()=>{}):Promise.resolve();
  let w=null;try{w=window.open('about:blank','_blank');if(w)w.document.write('<title>Gmail</title><p style="font:16px -apple-system,Arial;padding:24px">Preparing your email…</p>')}catch(e){w=null}
  toast('Making the PDF…');
  return makePdf(2,.9).then(f=>cp.then(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();
   markSent();if(w)w.location.href=u;else window.open(u,'_blank');
-  const o=overlay('<p><b>PDF saved: '+esc(f.name)+'</b></p><p class="mu">Gmail is open with '+esc(addr)+', your greeting and signature. Click the paperclip in Gmail and choose the PDF from your Downloads folder, or drag the file into the email.</p><button class="btn p full" id="edk">OK</button>');o.querySelector('#edk').onclick=()=>o.remove()}),
+  const o=overlay('<p><b>PDF saved: '+esc(f.name)+'</b></p><p class="mu">'+(s.gmSig?'Gmail is open with '+esc(addr)+' and your signature and banner. Your greeting is copied: click in the email above your signature and press <b>Ctrl+V</b> to paste it. ':'Gmail is open with '+esc(addr)+', your greeting and signature. ')+'Then click the paperclip in Gmail and choose the PDF from your Downloads folder, or drag the file into the email.</p><button class="btn p full" id="edk">OK</button>');o.querySelector('#edk').onclick=()=>o.remove()}),
   ()=>{try{w&&w.close()}catch(x){}toast('Could not make the PDF. Check your internet once, then try again.')})}
 async function emailPdf(){const d=cur;if(!d)return;if(!okEm(d.email)){toast('Add the client email first (tap Edit)');return}
  let m=null;try{m=window.claude?await claude.use('mcp'):null}catch(e){}
@@ -1659,6 +1659,10 @@ sigTxt=function(){const s=db.s;let a=String(s.sig||'');const dom=String(s.sisWeb
 
 
 if(db.s.formEm===undefined){db.s.formEm=db.s.email||'';try{save()}catch(e){}}
+
+/* v164: email button fills everything again (details, signature, disclaimer); one-time switch off of 'use Gmail signature' */
+if(db.s.gmSigR!==2){db.s.gmSig=true;db.s.gmSigR=2;try{save()}catch(e){}}
+if(db.s.greet&&db.s.greet.indexOf(' Should you have any questions, please feel free to contact us.')>-1){db.s.greet=db.s.greet.split(' Should you have any questions, please feel free to contact us.').join('');try{save()}catch(e){}}
 </script>
 </body>
 </html>
